@@ -92,3 +92,11 @@ button{cursor:pointer}
 .comment-form button{border:0;background:var(--blue);color:white;border-radius:8px;width:35px;display:grid;place-items:center}
 .comment-form button:disabled{opacity:.45}
 @media(max-width:620px){.topbar{height:58px;padding:0 17px}.live-caption{display:none}.page{width:calc(100% - 30px);padding-top:20px}.hero{padding:26px 22px;min-height:178px}.hero-stat{min-width:75px}.hero-stat strong{font-size:27px}.hero-stat small{font-size:9px}.hero:after{right:-70px}.match-grid{grid-template-columns:1fr}.section-title-tabs{align-items:flex-start;flex-direction:column}.tabs{width:100%;overflow-x:auto;flex-wrap:nowrap}.tabs button{flex:1}.footer{padding:16px 15px;gap:10px;flex-wrap:wrap}.footer span:nth-child(2){display:none}.panel{padding:15px}.score-team strong{font-size:36px}}
+
+.comment-form-wrap{display:grid;gap:7px}
+.nickname-input{width:100%;border:1px solid var(--line);border-radius:9px;background:var(--bg);color:var(--text);padding:9px 11px;font-size:11px;outline:none}
+.nickname-input:focus,.comment-form:focus-within{border-color:var(--blue)}
+.feed-updated{margin:12px 0 0;text-align:right}
+.notice-toast{position:fixed;z-index:20;right:18px;bottom:18px;max-width:min(420px,calc(100vw - 36px));display:flex;align-items:center;gap:15px;background:var(--text);color:var(--panel);padding:12px 15px;border-radius:12px;box-shadow:0 10px 35px #0002;font-size:12px}
+.notice-toast button{border:0;background:transparent;color:inherit;font-size:20px;line-height:1}
+.reaction:disabled{opacity:.7;cursor:default}
