@@ -1,0 +1,36 @@
+name: Sync Spoural match scores
+
+on:
+  schedule:
+    # GitHub scheduled workflows use UTC. A five-minute interval is a reasonable
+    # starter cadence; GitHub may delay scheduled starts during busy periods.
+    - cron: "*/5 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: spoural-score-sync
+  cancel-in-progress: true
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install scraper dependencies
+        run: pip install -r scraper/requirements.txt
+      - name: Fetch source scores and sync Supabase
+        env:
+          SOURCE_API_URL: https://spoural.in/api/home
+          SUPABASE_URL: https://wpcgmnjkzjeystvwdfkm.supabase.co
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          SOURCE_POLL_SECONDS: "300"
+        run: python scraper/scrape_spoural.py --once
