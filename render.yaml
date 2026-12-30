@@ -1,0 +1,16 @@
+services:
+  - type: worker
+    name: spoural-score-scraper
+    runtime: python
+    plan: starter
+    buildCommand: pip install -r scraper/requirements.txt
+    startCommand: python scraper/scrape_spoural.py
+    envVars:
+      - key: SOURCE_API_URL
+        value: https://spoural.in/api/home
+      - key: SOURCE_POLL_SECONDS
+        value: "60"
+      - key: SUPABASE_URL
+        value: https://wpcgmnjkzjeystvwdfkm.supabase.co
+      - key: SUPABASE_SERVICE_ROLE_KEY
+        sync: false
