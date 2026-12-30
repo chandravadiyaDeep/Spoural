@@ -40,7 +40,6 @@ create table if not exists public.predictions (
   updated_at timestamptz not null default now(),
   unique(match_id, user_id)
 );
-
 create index if not exists predictions_match_idx on public.predictions(match_id);
 
 create table if not exists public.reactions (
@@ -51,7 +50,6 @@ create table if not exists public.reactions (
   created_at timestamptz not null default now(),
   unique(match_id, user_id, emoji)
 );
-
 create index if not exists reactions_match_idx on public.reactions(match_id);
 
 create table if not exists public.comments (
@@ -64,7 +62,6 @@ create table if not exists public.comments (
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
-
 create index if not exists comments_match_created_idx on public.comments(match_id, created_at desc);
 
 create table if not exists public.comment_reports (
@@ -81,6 +78,41 @@ alter table public.predictions enable row level security;
 alter table public.reactions enable row level security;
 alter table public.comments enable row level security;
 alter table public.comment_reports enable row level security;
+
+-- A prediction is accepted or edited only while the source marks the match upcoming.
+-- This is enforced in PostgreSQL, not just by hiding the UI control.
+create or replace function public.enforce_prediction_open()
+returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  current_status text;
+begin
+  select status into current_status
+  from public.matches
+  where id = new.match_id;
+
+  if current_status is distinct from 'upcoming' then
+    raise exception 'Predictions are closed for this match';
+  end if;
+
+  if tg_op = 'UPDATE' then
+    if new.user_id <> old.user_id or new.match_id <> old.match_id then
+      raise exception 'Prediction owner and match cannot be changed';
+    end if;
+    new.updated_at := now();
+  end if;
+
+  return new;
+end;
+$$;
+
+drop trigger if exists predictions_open_only on public.predictions;
+create trigger predictions_open_only
+before insert or update on public.predictions
+for each row execute function public.enforce_prediction_open();
 
 -- Safe match fields are public; only service-role/worker writes match data.
 drop policy if exists "Anyone can read matches" on public.matches;
@@ -124,14 +156,12 @@ drop policy if exists "Read own reports" on public.comment_reports;
 create policy "Read own reports" on public.comment_reports
   for select to authenticated using (auth.uid() = reporter_id);
 
--- Grant only expected browser operations. No browser update access to match rows.
 grant select on public.matches to anon, authenticated;
 grant select, insert, update on public.predictions to authenticated;
 grant select, insert, delete on public.reactions to authenticated;
 grant select, insert, update, delete on public.comments to authenticated;
 grant insert, select on public.comment_reports to authenticated;
 
--- Enable realtime for records where client subscriptions are useful.
 do $$
 begin
   alter publication supabase_realtime add table public.matches;
