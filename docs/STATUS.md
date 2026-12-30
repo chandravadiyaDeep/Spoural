@@ -1,31 +1,31 @@
-# Implementation Status
+# Spoural V1 Implementation Status
 
-## Completed in repository
-- Bootstrapped empty repository with README.
-- Created `develop` branch; `main` remains the bootstrap branch.
-- Added product plan, setup instructions and gitignore.
-- Added React/Vite frontend shell with responsive Arena and Match Center.
-- Added illustrative demo data and browser-local demo prediction/reaction/comment interactions.
-- Added GitHub Pages Actions workflow and Vite project-site base path.
-- Added Supabase browser client placeholder and environment example.
-- Added initial Supabase SQL schema with RLS policies.
-- Added Python worker foundation with feed validation, normalization, upsert and backoff.
+## Implemented on develop
+- React/Vite campus sports interface with responsive match list and match centre.
+- Frontend reads the `matches` table from Supabase.
+- Frontend subscribes to Supabase Realtime changes for matches.
+- Anonymous Supabase Auth is used for predictions, reactions and comments; no sign-up form is needed.
+- Match predictions are written per anonymous user; the database trigger closes predictions when a match is no longer upcoming.
+- Reactions and visible comments are loaded from Supabase and update through Realtime.
+- Python scraper fetches `https://spoural.in/api/home`, normalizes common field variants and upserts records using the unique `source_key`.
+- Scraper supports `--once` for scheduled GitHub Actions execution and continuous mode for a worker host.
+- Public-read grants for visible comments and reactions are in `supabase/migrations/20261230_public_social_reads.sql`.
+- GitHub Actions workflow runs the scraper every five minutes after it reaches the default branch.
+- GitHub Pages build workflow deploys frontend from `main`.
 
-## Not yet production-ready
-- Demo frontend is not yet connected to Supabase.
-- The API payload's complete raw match schema has not yet been inspected, so source sport/category/date/phase and match identity mappings need verification.
-- Stable source match ID and scheduled start-time availability need verification.
-- Prediction lock logic and aggregate privacy need server-side database functions/policies before enabling real predictions.
-- Comment/reaction abuse rate limits and moderation controls need implementation and testing.
-- Scraper worker requires an external worker host and encrypted server-side Supabase service key.
-- GitHub Pages settings and first deployed build must be confirmed from repository owner settings.
-- Scraping/republication permission and allowed polling rate must be verified with the source owner.
+## Owner setup still required
+1. Apply `supabase/migrations/20261230_public_social_reads.sql` in Supabase SQL Editor.
+2. Enable Anonymous sign-ins in Supabase Authentication settings.
+3. Add a GitHub Actions repository secret named `SUPABASE_SERVICE_ROLE_KEY`. Use a Supabase server-side secret/service-role key. Never put it in frontend environment files or commit it.
+4. Mark PR #1 ready for review and merge it into `main`. Scheduled GitHub workflows only run from the default branch.
+5. In GitHub Actions, manually run **Sync Spoural match scores** once and inspect the logs.
+6. Confirm the imported match count and sample records in Supabase Table Editor.
+7. Confirm GitHub Pages is configured to use GitHub Actions and check the Pages deployment run.
 
-## Next steps
-1. Owner creates Supabase project and shares only project URL + publishable/anon key for frontend setup.
-2. Apply/review `supabase/schema.sql` in Supabase SQL Editor.
-3. Inspect a complete sample payload and improve scraper normalization/stable identity.
-4. Connect React views to Supabase and test Realtime.
-5. Add robust RPC/trigger logic for prediction lock and reaction throttling.
-6. Deploy frontend from `main` using GitHub Actions after review/merge.
-7. Deploy worker separately with secret environment variables and source permission confirmed.
+## Important validation notes
+- The original raw JSON file from the user's Windows machine has not been uploaded into this conversation. The worker therefore supports the field names visible in the supplied scraper code and common variants, but the complete source payload still needs validation against the actual feed.
+- The worker refuses to upsert an empty normalized feed, preventing accidental empty syncs.
+- If the provider's source match ID is missing, a deterministic composite key is used. This must be reviewed if the same teams can meet more than once in the same sport/category.
+- The source polling cadence is set to five minutes in GitHub Actions. Scheduled starts may be delayed by GitHub.
+- The frontend uses the public Supabase publishable key only. The scraper's privileged key is a GitHub Actions secret.
+- Confirm that source access and republication remain within the source operator's permission and rate-limit terms.
